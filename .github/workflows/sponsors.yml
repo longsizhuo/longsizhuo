@@ -5,23 +5,62 @@ on:
     - cron: 30 15 * * 0-6
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-readme-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   update-sponsors:
+    if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     steps:
+      - name: Verify Sponsors credentials
+        env:
+          GH_TOKEN: ${{ secrets.SPONSOR_PAT }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Missing SPONSOR_PAT (read:user, read:org)."
+            exit 1
+          fi
+          if [[ "$(gh api user --jq .login)" != "$GITHUB_REPOSITORY_OWNER" ]]; then
+            echo "::error::SPONSOR_PAT must belong to the profile owner."
+            exit 1
+          fi
+
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ github.token }}
 
       - name: Add GitHub Sponsors to README
-        uses: JamesIves/github-sponsors-readme-action@v1.5.6
+        id: sponsors
+        uses: JamesIves/github-sponsors-readme-action@1a120c92d5067dafeaedb33916301fd61338883d # v1.5.6
         with:
           token: ${{ secrets.SPONSOR_PAT }}
           file: README.md
           marker: sponsors
           fallback: "No sponsors yet. Be the first one!"
           include-private: true
-      - name: Deploy to GitHub Pages 🚀
-        uses: JamesIves/github-pages-deploy-action@v4
-        with:
-          branch: main
-          folder: '.'
+
+      - name: Commit README changes
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+          SPONSOR_STATUS: ${{ steps.sponsors.outputs.sponsorshipStatus }}
+        run: |
+          if [[ "$SPONSOR_STATUS" != "success" ]]; then
+            echo "::error::Sponsors README generation did not succeed."
+            exit 1
+          fi
+          if git diff --quiet -- README.md; then
+            echo "README is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- README.md
+          git commit -m "chore: update GitHub sponsors"
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
