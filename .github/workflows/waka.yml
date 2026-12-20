@@ -4,16 +4,50 @@ on:
   schedule:
     - cron: "0 15 * * 6"
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-readme-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   update-readme:
+    if: github.ref_type == 'branch'
     name: Update Readme with Metrics
     runs-on: ubuntu-latest
     steps:
-      - uses: anmol098/waka-readme-stats@master
+      - name: Verify metrics credentials
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          WAKATIME_API_KEY: ${{ secrets.WAKATIME_API_KEY }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Missing read-only GH_TOKEN."
+            exit 1
+          fi
+          if [[ -z "$WAKATIME_API_KEY" ]]; then
+            echo "::error::Missing WakaTime OAuth token in WAKATIME_API_KEY."
+            exit 1
+          fi
+          if [[ "$(gh api user --jq .login)" != "$GITHUB_REPOSITORY_OWNER" ]]; then
+            echo "::error::GH_TOKEN must belong to the profile owner."
+            exit 1
+          fi
+
+      - uses: anmol098/waka-readme-stats@f3a05a90cddf436185171f5c2d91af3478fc10c3 # master snapshot
         with:
           WAKATIME_API_KEY: ${{ secrets.WAKATIME_API_KEY }}
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          PUSH_TOKEN: ${{ github.token }}
+          PUSH_BRANCH_NAME: ${{ github.ref_name }}
           SHOW_LINES_OF_CODE: "True"
           SHOW_UPDATED_DATE: "False"
           COMMIT_BY_ME: "TRUE"
+          COMMIT_EMAIL: "114939201+longsizhuo@users.noreply.github.com"
           SYMBOL_VERSION: "3"
+          # Avoid publishing work project names, private account counts and AI usage details.
+          SHOW_PROJECTS: "False"
+          SHOW_SHORT_INFO: "False"
+          SHOW_AI_CODING: "False"

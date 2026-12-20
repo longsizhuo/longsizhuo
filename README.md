@@ -41,3 +41,6 @@
 These are our really cool sponsors!
 
 <!-- sponsors -->No sponsors yet. Be the first one!<!-- sponsors -->
+
+<!--START_SECTION:waka-->
+<!--END_SECTION:waka-->
