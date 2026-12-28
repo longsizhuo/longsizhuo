@@ -43,4 +43,9 @@ These are our really cool sponsors!
 <!-- sponsors --><a href="https://github.com/TinyAlmond"><img src="https://github.com/TinyAlmond.png" width="60" alt="@TinyAlmond"></a><!-- sponsors -->
 
 <!--START_SECTION:waka-->
+
+**Coding activity over the last 7 days** · 4h 7m
+
+`Other` 80.5% · `TypeScript` 12.3% · `JavaScript` 4.4% · `Markdown` 1.9% · `Python` 0.9%
+
 <!--END_SECTION:waka-->
