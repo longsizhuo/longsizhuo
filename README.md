@@ -40,4 +40,7 @@
 
 These are our really cool sponsors!
 
-<!-- sponsors -->No sponsors yet. Be the first one!<!-- sponsors -->
+<!-- sponsors --><a href="https://github.com/TinyAlmond"><img src="https://github.com/TinyAlmond.png" width="60" alt="@TinyAlmond"></a><!-- sponsors -->
+
+<!--START_SECTION:waka-->
+<!--END_SECTION:waka-->

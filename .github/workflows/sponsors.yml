@@ -2,26 +2,50 @@ name: Update GitHub Sponsors in README
 
 on:
   schedule:
-    - cron: 30 15 * * 0-6
+    - cron: '30 15 * * *'
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: profile-readme
 
 jobs:
   update-sponsors:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v6
+      - name: Update public sponsors
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api graphql --paginate -f login="$GITHUB_REPOSITORY_OWNER" -f query='
+            query($login: String!, $endCursor: String) {
+              user(login: $login) {
+                sponsors(first: 100, after: $endCursor) {
+                  pageInfo { hasNextPage endCursor }
+                  nodes { ... on User { login } ... on Organization { login } }
+                }
+              }
+            }' --jq '.data.user.sponsors.nodes[].login' > "$RUNNER_TEMP/sponsors"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
 
-      - name: Add GitHub Sponsors to README
-        uses: JamesIves/github-sponsors-readme-action@v1.5.6
-        with:
-          token: ${{ secrets.SPONSOR_PAT }}
-          file: README.md
-          marker: sponsors
-          fallback: "No sponsors yet. Be the first one!"
-          include-private: true
-      - name: Deploy to GitHub Pages 🚀
-        uses: JamesIves/github-pages-deploy-action@v4
-        with:
-          branch: main
-          folder: '.'
+          logins = (Path(os.environ["RUNNER_TEMP"]) / "sponsors").read_text().splitlines()
+          avatars = [
+              f'<a href="https://github.com/{login}"><img src="https://github.com/{login}.png" width="60" alt="@{login}"></a>'
+              for login in logins
+          ]
+          readme = Path("README.md")
+          marker = "<!-- sponsors -->"
+          before, _, after = readme.read_text().split(marker)
+          sponsors = " ".join(avatars) or "No sponsors yet. Be the first one!"
+          readme.write_text(before + marker + sponsors + marker + after)
+          PY
+          if ! git diff --quiet -- README.md; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'docs: update GitHub Sponsors' -- README.md
+            git push origin "HEAD:$GITHUB_REF"
+          fi

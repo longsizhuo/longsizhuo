@@ -4,16 +4,27 @@ on:
   schedule:
     - cron: "0 15 * * 6"
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: profile-readme
+
 jobs:
   update-readme:
     name: Update Readme with Metrics
     runs-on: ubuntu-latest
     steps:
-      - uses: anmol098/waka-readme-stats@master
-        with:
+      - uses: actions/checkout@v6
+      - name: Update weekly coding activity
+        env:
           WAKATIME_API_KEY: ${{ secrets.WAKATIME_API_KEY }}
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
-          SHOW_LINES_OF_CODE: "True"
-          SHOW_UPDATED_DATE: "False"
-          COMMIT_BY_ME: "TRUE"
-          SYMBOL_VERSION: "3"
+        run: python3 .github/scripts/waka.py
+      - name: Commit only when the summary changes
+        run: |
+          if ! git diff --quiet -- README.md; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'docs: refresh weekly coding activity' -- README.md
+            git push origin "HEAD:$GITHUB_REF"
+          fi
