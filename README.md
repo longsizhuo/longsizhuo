@@ -44,8 +44,8 @@ These are our really cool sponsors!
 
 <!--START_SECTION:waka-->
 
-**Coding activity over the last 7 days** · 4h 7m
+**Coding activity over the last 7 days** · 1h 47m
 
-`Other` 80.5% · `TypeScript` 12.3% · `JavaScript` 4.4% · `Markdown` 1.9% · `Python` 0.9%
+`Python` 59.3% · `Markdown` 12.2% · `JavaScript` 11.3% · `JSON` 10.3% · `Other` 6.9%
 
 <!--END_SECTION:waka-->
